@@ -1,0 +1,76 @@
+{
+ "updatedAt": "2026-12-14T20:36:36.079Z",
+ "v": 1,
+ "date": "2026-12-14",
+ "accent": "#0078D7",
+ "accentText": "#FFFFFF",
+ "categories": [
+  {
+   "id": "andamento",
+   "name": "Em andamento",
+   "color": "#0078D7"
+  },
+  {
+   "id": "bloqueado",
+   "name": "Bloqueado",
+   "color": "#E81123"
+  },
+  {
+   "id": "aguardando",
+   "name": "Aguardando",
+   "color": "#D98200"
+  },
+  {
+   "id": "freelancer",
+   "name": "Com o freelancer",
+   "color": "#8E5BD9"
+  },
+  {
+   "id": "estagiario",
+   "name": "Com o estagiário",
+   "color": "#0B8F86"
+  },
+  {
+   "id": "concluido",
+   "name": "Concluído",
+   "color": "#2E9E4F"
+  }
+ ],
+ "projects": [
+  {
+   "name": "PhData",
+   "cards": [
+    {
+     "text": "Dashboard WEBZ v3",
+     "status": "andamento"
+    }
+   ]
+  },
+  {
+   "name": "Axonify",
+   "cards": [
+    {
+     "text": "TICKET DATA-2790",
+     "status": "aguardando"
+    },
+    {
+     "text": "Learning about Checkpoints (ok)",
+     "status": "aguardando"
+    }
+   ]
+  },
+  {
+   "name": "Qubika",
+   "cards": []
+  },
+  {
+   "name": "Sparklight",
+   "cards": [
+    {
+     "text": "Portal Kentik Dashboard",
+     "status": "estagiario"
+    }
+   ]
+  }
+ ]
+}

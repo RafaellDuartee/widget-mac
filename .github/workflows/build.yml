@@ -1,0 +1,45 @@
+name: Build Mac
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Instalar dependencias
+        run: cd app && npm ci
+      - name: Gerar o app (Electron)
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: cd app && npx electron-builder --mac dir --arm64 --x64 --publish never
+      - name: Compilar o widget
+        run: bash scripts/build-widget.sh
+      - name: Montar e assinar
+        run: bash scripts/assemble.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: painel-de-projetos
+          path: |
+            out/*.zip
+            build-widget/previews/*.png
+      - name: Publicar no ramo builds
+        run: |
+          set -e
+          SHA=$(git rev-parse --short HEAD)
+          mkdir -p /tmp/pub && cd /tmp/pub
+          cp "$GITHUB_WORKSPACE"/out/*.zip .
+          for f in *.zip; do split -b 90m "$f" "$f.part-"; rm "$f"; done
+          cp "$GITHUB_WORKSPACE"/build-widget/previews/*.png .
+          echo "$SHA" > BUILD.txt
+          git init -q -b builds
+          git config user.name "build-bot"; git config user.email "build-bot@users.noreply.github.com"
+          git add -A && git commit -qm "build $SHA"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" builds
