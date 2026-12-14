@@ -28,6 +28,7 @@ struct PainelProvider: TimelineProvider {
 
 struct PainelEntryView: View {
     @Environment(\.widgetFamily) var family
+    @Environment(\.widgetRenderingMode) var renderingMode
     let entry: PainelEntry
 
     var size: WSize {
@@ -40,8 +41,8 @@ struct PainelEntryView: View {
     }
 
     var body: some View {
-        PainelView(snap: entry.snap, size: size)
-            .containerBackground(Retro.window, for: .widget)
+        PainelView(snap: entry.snap, size: size, vibrant: renderingMode != .fullColor)
+            .containerBackground(for: .widget) { Color.clear }
             .widgetURL(URL(string: "painelprojetos://abrir"))
     }
 }

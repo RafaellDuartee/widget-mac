@@ -161,35 +161,69 @@ func dateLabel(_ key: String) -> String {
     return "\(wd), \(parts[2]) \(mo)"
 }
 
+// MARK: - Paleta
+// Cor cheia (normal) ou vibrante: quando o widget da mesa esta fora de foco, o macOS tira as cores
+// e transforma claridade em opacidade. Nesse modo tudo vira contorno e texto claros sobre transparente.
+
+struct Palette {
+    let vibrant: Bool
+    let accent: Color
+    let accentText: Color
+
+    var ink: Color { vibrant ? .white : Retro.ink }
+    var text: Color { vibrant ? .white : Retro.ink }
+    var muted: Color { vibrant ? Color.white.opacity(0.7) : Retro.muted }
+    var dashed: Color { vibrant ? Color.white.opacity(0.55) : Retro.dashed }
+    var window: Color { vibrant ? Color.white.opacity(0.06) : Retro.window }
+    var header: Color { vibrant ? Color.white.opacity(0.16) : Retro.header }
+    var card: Color { vibrant ? Color.white.opacity(0.08) : Retro.card }
+    var titleFill: Color { vibrant ? Color.white.opacity(0.2) : accent }
+    var titleText: Color { vibrant ? .white : accentText }
+    var shadow: Color { vibrant ? .clear : Color.black.opacity(0.3) }
+
+    func chip(_ hex: String?) -> Color {
+        if vibrant { return .white }
+        return hex.map { Color(hex: $0) } ?? Retro.unknown
+    }
+
+    static func of(_ snap: WSnapshot?, vibrant: Bool) -> Palette {
+        Palette(vibrant: vibrant,
+                accent: Color(hex: snap?.accent ?? "#0078D7"),
+                accentText: Color(hex: snap?.accentText ?? "#FFFFFF"))
+    }
+}
+
 // MARK: - Telas
 
 struct TitleBar: View {
     let snap: WSnapshot
     let compact: Bool
+    let pal: Palette
 
     var body: some View {
         HStack(spacing: 8) {
             Text("PROJETOS")
-                .font(Retro.font(compact ? 12 : 14))
+                .font(Retro.font(compact ? 12 : 13))
                 .tracking(compact ? 1.2 : 1.8)
             Spacer(minLength: 4)
             Text(compact ? "\(snap.openCount)" : dateLabel(snap.date))
-                .font(Retro.font(compact ? 12 : 11))
+                .font(Retro.font(11))
         }
-        .foregroundColor(Color(hex: snap.accentText))
-        .padding(.horizontal, 12)
-        .frame(height: compact ? 26 : 28)
-        .background(Color(hex: snap.accent))
-        .overlay(Rectangle().fill(Retro.ink).frame(height: 2), alignment: .bottom)
+        .foregroundColor(pal.titleText)
+        .padding(.horizontal, 10)
+        .frame(height: compact ? 24 : 26)
+        .background(pal.titleFill)
+        .overlay(Rectangle().fill(pal.ink).frame(height: 2), alignment: .bottom)
     }
 }
 
 struct ChipSquare: View {
     let color: Color
+    let pal: Palette
     var size: CGFloat = 7
     var body: some View {
         Rectangle().fill(color).frame(width: size, height: size)
-            .overlay(Rectangle().stroke(Retro.ink, lineWidth: 0.5))
+            .overlay(Rectangle().stroke(pal.vibrant ? Color.clear : Retro.ink, lineWidth: 0.5))
     }
 }
 
@@ -197,28 +231,29 @@ struct CardView: View {
     let card: WCard
     let snap: WSnapshot
     let layout: Layout
+    let pal: Palette
 
     var body: some View {
         let cat = snap.category(card.status)
-        let color = cat.map { Color(hex: $0.color) } ?? Retro.unknown
+        let color = pal.chip(cat?.color)
         VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .top, spacing: 5) {
                 if !layout.showChipName {
-                    ChipSquare(color: color).padding(.top, 3)
+                    ChipSquare(color: color, pal: pal).padding(.top, 3)
                 }
                 Text(card.text)
                     .font(Retro.font(layout.textSize))
-                    .foregroundColor(Retro.ink)
+                    .foregroundColor(pal.text)
                     .lineLimit(layout.lines)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if layout.showChipName {
                 HStack(spacing: 4) {
-                    ChipSquare(color: color)
+                    ChipSquare(color: color, pal: pal)
                     Text((cat?.name ?? String(card.status.replacingOccurrences(of: "raw:", with: ""))).uppercased())
                         .font(Retro.font(8.5))
                         .tracking(0.4)
-                        .foregroundColor(Retro.ink)
+                        .foregroundColor(pal.text)
                         .lineLimit(1)
                 }
             }
@@ -226,8 +261,8 @@ struct CardView: View {
         .padding(.horizontal, 6)
         .padding(.vertical, 5)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Retro.card)
-        .overlay(Rectangle().stroke(Retro.ink, lineWidth: 1.5))
+        .background(pal.card)
+        .overlay(Rectangle().stroke(pal.ink, lineWidth: 1.5))
     }
 }
 
@@ -235,34 +270,35 @@ struct ColumnView: View {
     let project: WProject
     let snap: WSnapshot
     let layout: Layout
+    let pal: Palette
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
             Text(project.name.uppercased())
                 .font(Retro.font(layout.textSize))
                 .tracking(1)
-                .foregroundColor(Retro.ink)
+                .foregroundColor(pal.text)
                 .lineLimit(1)
                 .padding(.horizontal, 6)
                 .frame(maxWidth: .infinity, minHeight: 20, alignment: .leading)
-                .background(Retro.header)
-                .overlay(Rectangle().stroke(Retro.ink, lineWidth: 1.5))
+                .background(pal.header)
+                .overlay(Rectangle().stroke(pal.ink, lineWidth: 1.5))
             if project.cards.isEmpty {
                 Text("SEM NOVIDADES")
                     .font(Retro.font(8.5))
                     .tracking(0.6)
-                    .foregroundColor(Retro.muted)
+                    .foregroundColor(pal.muted)
                     .padding(5)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .overlay(Rectangle().stroke(Retro.dashed, style: StrokeStyle(lineWidth: 1, dash: [3, 2])))
+                    .overlay(Rectangle().stroke(pal.dashed, style: StrokeStyle(lineWidth: 1, dash: [3, 2])))
             }
             ForEach(Array(project.cards.prefix(layout.maxCards).enumerated()), id: \.offset) { _, c in
-                CardView(card: c, snap: snap, layout: layout)
+                CardView(card: c, snap: snap, layout: layout, pal: pal)
             }
             if project.cards.count > layout.maxCards {
                 Text("+\(project.cards.count - layout.maxCards) mais")
                     .font(Retro.font(9))
-                    .foregroundColor(Retro.muted)
+                    .foregroundColor(pal.muted)
             }
             Spacer(minLength: 0)
         }
@@ -273,29 +309,30 @@ struct ColumnView: View {
 // Pequeno: um projeto por linha, com um quadradinho por tarefa na cor da categoria.
 struct SmallBody: View {
     let snap: WSnapshot
+    let pal: Palette
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 5) {
             ForEach(Array(snap.projects.prefix(5).enumerated()), id: \.offset) { _, p in
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 4) {
                         Text(p.name.uppercased())
                             .font(Retro.font(10.5))
                             .tracking(0.8)
-                            .foregroundColor(Retro.ink)
+                            .foregroundColor(pal.text)
                             .lineLimit(1)
                         Spacer(minLength: 2)
                         Text("\(p.cards.count)")
                             .font(Retro.font(10.5))
-                            .foregroundColor(Retro.muted)
+                            .foregroundColor(pal.muted)
                     }
                     HStack(spacing: 3) {
                         if p.cards.isEmpty {
-                            Rectangle().stroke(Retro.dashed, style: StrokeStyle(lineWidth: 1, dash: [2, 2]))
+                            Rectangle().stroke(pal.dashed, style: StrokeStyle(lineWidth: 1, dash: [2, 2]))
                                 .frame(width: 9, height: 9)
                         }
                         ForEach(Array(p.cards.prefix(10).enumerated()), id: \.offset) { _, c in
-                            ChipSquare(color: snap.category(c.status).map { Color(hex: $0.color) } ?? Retro.unknown, size: 9)
+                            ChipSquare(color: pal.chip(snap.category(c.status)?.color), pal: pal, size: 9)
                         }
                     }
                 }
@@ -303,64 +340,83 @@ struct SmallBody: View {
             if snap.projects.count > 5 {
                 Text("+\(snap.projects.count - 5) projetos")
                     .font(Retro.font(9))
-                    .foregroundColor(Retro.muted)
+                    .foregroundColor(pal.muted)
             }
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 7)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
 
 struct EmptyBody: View {
+    let pal: Palette
     var body: some View {
         Text("Abra o Painel de Projetos uma vez para mostrar seus projetos aqui.")
             .font(Retro.font(11))
-            .foregroundColor(Retro.muted)
+            .foregroundColor(pal.muted)
             .multilineTextAlignment(.leading)
             .padding(12)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
 
+// Janela quadrada do Retro OS desenhada dentro do bloco do widget. O bloco do macOS fica
+// transparente e a margem impede que os cantos arredondados do sistema cortem a janela.
 struct PainelView: View {
     let snap: WSnapshot?
     let size: WSize
+    let vibrant: Bool
 
-    init(snap: WSnapshot?, size: WSize) {
+    static let inset: CGFloat = 9
+    static let shadowOffset: CGFloat = 4
+
+    init(snap: WSnapshot?, size: WSize, vibrant: Bool = false) {
         _ = Retro.registered
         self.snap = snap
         self.size = size
+        self.vibrant = vibrant
     }
 
     var body: some View {
-        VStack(spacing: 0) {
+        let pal = Palette.of(snap, vibrant: vibrant)
+        let window = VStack(spacing: 0) {
             if let snap = snap {
-                TitleBar(snap: snap, compact: size == .small)
+                TitleBar(snap: snap, compact: size == .small, pal: pal)
                 if size == .small {
-                    SmallBody(snap: snap)
+                    SmallBody(snap: snap, pal: pal)
                 } else {
                     let layout = Layout.of(size)
                     let shown = Array(snap.projects.prefix(layout.maxColumns))
                     HStack(alignment: .top, spacing: 6) {
                         ForEach(Array(shown.enumerated()), id: \.offset) { _, p in
-                            ColumnView(project: p, snap: snap, layout: layout)
+                            ColumnView(project: p, snap: snap, layout: layout, pal: pal)
                         }
                     }
-                    .padding(8)
+                    .padding(7)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                     if snap.projects.count > layout.maxColumns {
                         Text("+\(snap.projects.count - layout.maxColumns) projetos no app")
                             .font(Retro.font(9))
-                            .foregroundColor(Retro.muted)
-                            .padding(.bottom, 6)
+                            .foregroundColor(pal.muted)
+                            .padding(.bottom, 5)
                     }
                 }
             } else {
-                EmptyBody()
+                EmptyBody(pal: pal)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background(pal.window)
+        .overlay(Rectangle().stroke(pal.ink, lineWidth: 2))
+        .background(Rectangle().fill(pal.shadow).offset(x: Self.shadowOffset, y: Self.shadowOffset))
+
+        return window
+            .padding(.top, Self.inset)
+            .padding(.leading, Self.inset)
+            .padding(.trailing, Self.inset + Self.shadowOffset)
+            .padding(.bottom, Self.inset + Self.shadowOffset)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
