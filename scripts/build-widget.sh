@@ -9,19 +9,23 @@ OUT=build-widget
 rm -rf "$OUT" && mkdir -p "$OUT"
 swiftc --version
 
+# Extensao do widget: compilada pelo Xcode (xcodebuild), com o projeto gerado pelo XcodeGen.
+command -v xcodegen >/dev/null || brew install xcodegen
+sed "s/__VERSION__/$VERSION/g" widget/Info.plist > widget/Info.generated.plist
+(cd widget && xcodegen generate --quiet)
+xcodebuild -project widget/PainelWidget.xcodeproj -target PainelWidget -configuration Release \
+  SYMROOT="$PWD/$OUT/xbuild" OBJROOT="$PWD/$OUT/xobj" build | tail -25
+APPEX="$OUT/PainelWidget.appex"
+cp -R "$OUT/xbuild/Release/PainelWidget.appex" "$APPEX"
+plutil -p "$APPEX/Contents/Info.plist"
+lipo -info "$APPEX/Contents/MacOS/PainelWidget"
+codesign -d --entitlements - "$APPEX" 2>/dev/null | head -20
+
+# Programa de recarga (simples, sem extensao)
 for ARCH in arm64 x86_64; do
-  swiftc -O -parse-as-library -module-name PainelWidget -sdk "$SDK" -target "$ARCH-apple-macos14.0" \
-    widget/Shared.swift widget/WidgetMain.swift -o "$OUT/PainelWidget-$ARCH"
   swiftc -O -module-name PainelReload -sdk "$SDK" -target "$ARCH-apple-macos14.0" \
     widget/Reload.swift -o "$OUT/reload-$ARCH"
 done
-
-APPEX="$OUT/PainelWidget.appex"
-mkdir -p "$APPEX/Contents/MacOS" "$APPEX/Contents/Resources"
-lipo -create "$OUT/PainelWidget-arm64" "$OUT/PainelWidget-x86_64" -output "$APPEX/Contents/MacOS/PainelWidget"
-sed "s/__VERSION__/$VERSION/g" widget/Info.plist > "$APPEX/Contents/Info.plist"
-plutil -lint "$APPEX/Contents/Info.plist"
-cp widget/Resources/ShareTechMono-Regular.ttf "$APPEX/Contents/Resources/"
 lipo -create "$OUT/reload-arm64" "$OUT/reload-x86_64" -output "$OUT/painel-widget-reload"
 
 # Previa em PNG dos quatro tamanhos (so para conferencia)

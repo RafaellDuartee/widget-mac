@@ -2,3 +2,5 @@ node_modules/
 app/dist/
 build-widget/
 out/
+widget/Info.generated.plist
+widget/PainelWidget.xcodeproj/
