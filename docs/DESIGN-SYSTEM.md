@@ -352,24 +352,35 @@ O app traz junto um widget de verdade do macOS (WidgetKit), que aparece em "Edit
 
 ### 12.2 Visual
 
-O widget usa o mesmo sistema das seções 2 a 4, adaptado ao bloco arredondado do macOS:
+O widget usa o estilo "etiquetas": a mesma fonte e as mesmas cores de categoria do app, mas sem nenhum contorno. Os elementos se separam só por cor de fundo e espaço.
 
-- Fundo do bloco `#F0F0F0`, sem borda própria. Os cantos arredondados são do sistema.
-- Barra de título no topo, encostada nas bordas: fundo na cor de destaque do usuário, texto "PROJETOS" em caixa alta e a data à direita, linha de 2px de tinta embaixo.
-- Colunas com cabeçalho `#E4E4E4` e borda de 1,5px. Cards `#F6F6F6` com borda de 1,5px. As bordas são mais finas que as do app porque o widget é desenhado menor.
-- A categoria aparece como quadradinho de cor. Nos tamanhos grande e extragrande vem também o nome da categoria em caixa alta.
+| Elemento | Em foco | Fora de foco (vibrante) |
+| --- | --- | --- |
+| Fundo do widget | `#E9E9E9` | branco a 16% |
+| Barra de título | cor de destaque, texto na cor de contraste | branco a 22%, texto branco |
+| Card | `#FFFFFF` | branco a 12% |
+| Texto principal | `#1A1A1A` | branco |
+| Texto de apoio | `#5A5A5A` | branco a 72% |
+| Etiqueta | cor da categoria, texto `#FFFFFF` | branco, texto `#1A1A1A` |
+
+- O conteúdo ocupa o bloco inteiro. Os cantos arredondados são do sistema.
+- Barra de título com 30 de altura (26 no pequeno), "PROJETOS" à esquerda e a data à direita. No pequeno, o total de tarefas em aberto no lugar da data.
+- Cabeçalho da coluna: só o nome do projeto em caixa alta, fonte 10, sem caixa.
+- Card: etiqueta da categoria em cima (fonte 8, caixa alta, cantos retos, largura do conteúdo) e o texto da tarefa embaixo, com altura de linha 1,3.
+- Categoria desconhecida: etiqueta `#6B7280`.
+- O texto quebra e termina entre palavras. Se a maior palavra não couber na coluna, a fonte do card diminui até 8,5.
 - Fonte Share Tech Mono embutida na extensão.
 
 ### 12.3 Tamanhos
 
 | Tamanho | O que mostra |
 | --- | --- |
-| Pequeno | Até 5 projetos, um por linha, com o total de tarefas e um quadradinho colorido por tarefa. A barra mostra o total em aberto |
-| Médio | Até 4 projetos em colunas, 2 cards cada, texto em até 2 linhas |
-| Grande | Até 4 projetos, 5 cards cada, texto em até 3 linhas, com nome da categoria |
-| Extragrande | Até 6 projetos, 5 cards cada, com nome da categoria |
+| Pequeno | Até 5 projetos, com o total de tarefas e um quadradinho colorido por tarefa. Sem etiquetas |
+| Médio | Até 4 projetos em colunas, 2 cards cada, texto 10 em 1 linha |
+| Grande | Até 4 projetos, 5 cards cada, texto 10,5 em até 4 linhas |
+| Extragrande | Até 6 projetos, 5 cards cada, texto 11,5 em até 3 linhas |
 
-Quando sobra conteúdo, aparece "+N mais" na coluna ou "+N projetos no app" embaixo.
+A coluna mostra só os cards que cabem inteiros. Quando sobra conteúdo, aparece "+N mais" na coluna ou "+N projetos no app" embaixo.
 
 ### 12.4 Requisitos e limites
 
