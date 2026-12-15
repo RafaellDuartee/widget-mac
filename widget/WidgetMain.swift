@@ -21,7 +21,7 @@ struct PainelProvider: TimelineProvider {
     func getTimeline(in context: Context, completion: @escaping (Timeline<PainelEntry>) -> Void) {
         let entry = PainelEntry(date: Date(), snap: SnapshotStore.load())
         // O app pede atualizacao a cada mudanca. Isto e so uma garantia.
-        let next = Date().addingTimeInterval(15 * 60)
+        let next = Date().addingTimeInterval(5 * 60)
         completion(Timeline(entries: [entry], policy: .after(next)))
     }
 }

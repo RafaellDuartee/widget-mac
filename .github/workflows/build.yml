@@ -24,6 +24,8 @@ jobs:
         run: bash scripts/build-widget.sh
       - name: Montar e assinar
         run: bash scripts/assemble.sh
+      - name: Testar o app e a recarga do widget
+        run: bash scripts/check-reload.sh
       - uses: actions/upload-artifact@v4
         with:
           name: painel-de-projetos
@@ -31,6 +33,7 @@ jobs:
             out/*.zip
             build-widget/previews/*.png
       - name: Publicar no ramo builds
+        if: github.ref == 'refs/heads/main'
         run: |
           set -e
           SHA=$(git rev-parse --short HEAD)

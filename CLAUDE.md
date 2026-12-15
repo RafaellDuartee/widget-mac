@@ -1,6 +1,6 @@
 # Painel de Projetos: guia completo do projeto
 
-Documento de passagem de conhecimento. Reúne tudo o que foi construído, decidido e descoberto até a versão 1.3.2 (15/12/2026). Leia inteiro antes de mudar qualquer coisa: várias decisões parecem estranhas sem o histórico da seção 12.
+Documento de passagem de conhecimento. Reúne tudo o que foi construído, decidido e descoberto até a versão 1.3.3 (15/12/2026). Leia inteiro antes de mudar qualquer coisa: várias decisões parecem estranhas sem o histórico da seção 12.
 
 ## 1. O que é
 
@@ -43,14 +43,14 @@ app/                          app Electron
 widget/                       extensão WidgetKit
   Shared.swift                modelo, leitura do retrato, paleta e todas as telas SwiftUI
   WidgetMain.swift            @main, provider da timeline, configuração do widget
-  Reload.swift                programa de linha de comando que pede ao macOS para redesenhar o widget
+  native/                     módulo nativo (Swift e C) que o app carrega para pedir a recarga do widget
   Preview.swift               ferramenta de build que desenha o widget em PNG
   Info.plist                  Info.plist da extensão (com __VERSION__ substituído no build)
   PainelWidget.entitlements   sandbox e exceção de leitura
   project.yml                 projeto XcodeGen da extensão
   Resources/ShareTechMono-Regular.ttf
   sample-widget.json          exemplo do retrato que o app grava
-scripts/build-widget.sh       compila a extensão (xcodebuild), o Reload e as prévias
+scripts/build-widget.sh       compila a extensão (xcodebuild), o módulo de recarga e as prévias
 scripts/assemble.sh           põe o widget dentro do app, assina, gera os zips
 docs/DESIGN-SYSTEM.md         design system completo (cores, tipografia, componentes, ícone, widget)
 tests/smoke.js                teste de fumaça do app Electron (seção 9)
@@ -58,7 +58,7 @@ tests/smoke.js                teste de fumaça do app Electron (seção 9)
 
 ## 4. App Electron
 
-Versões: Electron 45.0.0, electron-builder 26.15.3, Node 22 no CI. Identificador do app: `com.rafael.painelprojetos`. Versão atual no `app/package.json`: 1.3.2.
+Versões: Electron 45.0.0, electron-builder 26.15.3, Node 22 no CI. Identificador do app: `com.rafael.painelprojetos`. Versão atual no `app/package.json`: 1.3.3.
 
 ### 4.1 Janela
 - Sem moldura (`frame: false`), transparente, sem sombra nativa.
@@ -175,8 +175,8 @@ IA pelo OpenRouter (`lib/openrouter.js` e `buildMessages` em `lib/store.js`):
   - `projects`, com `{name, cards: [{text, status}]}`, só os cards em aberto.
 - Se a pasta `~/Library/Containers/com.rafael.painelprojetos.widget/Data` já existir, o app grava uma cópia lá também. O app nunca cria essa pasta: criar o container de outro app pode quebrar a sandbox dele.
 - O widget lê pela exceção de sandbox `com.apple.security.temporary-exception.files.home-relative-path.read-only` = `/Library/Application Support/Painel de Projetos/`. O caminho real da pasta pessoal vem de `getpwuid`, porque dentro da sandbox `NSHomeDirectory()` aponta para o container. Das duas cópias, vale a de `updatedAt` mais novo.
-- Depois de gravar, o app chama `Contents/MacOS/painel-widget-reload` com um atraso de 1,5 segundo. Esse programa chama `WidgetCenter.shared.reloadAllTimelines()`. A timeline também se renova sozinha a cada 15 minutos.
-- Medido pelo Rafael em 15/12/2026: a atualização funciona e leva cerca de 5 minutos. Ou o pedido do programa de recarga é ignorado, ou entra no limite de atualizações do macOS. Ver seção 11.
+- Depois de gravar, com um atraso de 1,5 segundo, o app chama `WidgetCenter.shared.reloadAllTimelines()` de dentro do próprio processo, pelo módulo nativo `Contents/Frameworks/painel-widget.node`. O resultado fica em `~/Library/Application Support/Painel de Projetos/widget-reload.log`. A timeline também se renova sozinha a cada 5 minutos.
+- Até a 1.3.2, o pedido vinha de um programa solto (`painel-widget-reload`) e o macOS recusava todos, com `ChronoCoreErrorDomain Code=10`. O widget só mudava na renovação automática, a cada 16 minutos. Assinar o programa com o identificador do app não resolveu. Ver seção 11.
 - Clique: `widgetURL("painelprojetos://abrir")`. O protocolo está registrado no electron-builder (`protocols`) e em `app.setAsDefaultProtocolClient`. O evento `open-url` chama `showWindow()`.
 
 ### 7.2 Visual
@@ -205,7 +205,7 @@ Instalação no Mac do Rafael (bloco que ele cola no Terminal; troque o nome do 
 ```
 osascript -e 'quit app "Painel de Projetos"'
 rm -rf "/Applications/#Custom-Apps/Painel de Projetos.app"
-ditto -x -k ~/Downloads/Painel-de-Projetos-1.3.2-arm64.zip "/Applications/#Custom-Apps/"
+ditto -x -k ~/Downloads/Painel-de-Projetos-1.3.3-arm64.zip "/Applications/#Custom-Apps/"
 xattr -dr com.apple.quarantine "/Applications/#Custom-Apps/Painel de Projetos.app"
 open "/Applications/#Custom-Apps/Painel de Projetos.app"
 killall chronod NotificationCenter
@@ -223,14 +223,16 @@ Passos:
    - gera `widget/Info.generated.plist`;
    - `xcodegen generate`;
    - `xcodebuild -target PainelWidget -configuration Release`, universal (arm64 e x86_64), macOS 14.0 mínimo, `APPLICATION_EXTENSION_API_ONLY`, assinatura `-`;
-   - compila o `painel-widget-reload` com `swiftc`;
+   - compila o módulo nativo `painel-widget.node` (clang e `swiftc`);
    - desenha as prévias em PNG (cor cheia e vibrante) com `Preview.swift`.
 4. `scripts/assemble.sh`:
-   - copia o appex para `Contents/PlugIns` e o programa de recarga para `Contents/MacOS`;
+   - copia o appex para `Contents/PlugIns` e o módulo de recarga para `Contents/Frameworks`;
    - assina na ordem da seção 7.3;
    - registra com `pluginkit -a` e confere com `pluginkit -m`, só como diagnóstico;
    - gera os zips com `ditto -c -k --keepParent`.
 5. `upload-artifact` e publicação no ramo `builds` (órfão, forçado), com os zips cortados em partes de 90 MB por causa do limite de 100 MB por arquivo do GitHub, mais as PNGs e um `BUILD.txt` com o commit.
+
+Antes de publicar, `scripts/check-reload.sh` abre o app montado e confere se o módulo nativo carrega. Só o `main` publica no ramo `builds`. Para testar outro ramo, rode `gh workflow run build.yml --ref <ramo>` e baixe o artifact.
 
 Para pegar o resultado:
 - `git clone --depth 1 -b builds`.
@@ -276,11 +278,7 @@ Está em `docs/DESIGN-SYSTEM.md`, que também fica no projeto do Claude "Hardwar
 
 ## 11. Problemas conhecidos e próximos passos
 
-1. A atualização do widget leva cerca de 5 minutos. Investigar se o `painel-widget-reload` tem efeito: ele é um executável solto dentro de `Contents/MacOS`, sem bundle próprio. Ideias:
-   - virar um app auxiliar com bundle (`Contents/Library/LoginItems` ou `Contents/Helpers`) e identificador com o prefixo `com.rafael.painelprojetos`;
-   - registrar o resultado da chamada;
-   - conferir no log do `chronod` se chega um pedido de recarga.
-   Com assinatura ad hoc pode não haver solução. Com uma conta paga, um App Group resolve de forma limpa.
+1. Recarga imediata do widget: a 1.3.3 pede a recarga de dentro do app. Confirmar no Mac do Rafael, pelo `widget-reload.log` e pelo log do `chronod`, se o macOS aceita o pedido com assinatura ad hoc. Se recusar, a saída limpa é a conta de desenvolvedor.
 2. Fundo transparente do widget: confirmar no macOS 26 se o sistema respeita o `Color.clear` ou coloca uma placa por trás.
 3. Assinatura: sem Team ID, cada versão nova exige tirar a quarentena com o comando da seção 7.3. Com a conta de desenvolvedor da Apple (US$ 99 por ano):
    - o CI assina com Developer ID e autentica (notariza) o app;

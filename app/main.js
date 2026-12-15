@@ -4,7 +4,6 @@ const { app, BrowserWindow, ipcMain, Menu, safeStorage, shell } = require('elect
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
-const { execFile } = require('child_process');
 const store = require('./lib/store');
 const openrouter = require('./lib/openrouter');
 
@@ -15,6 +14,7 @@ const SETTINGS_FILE = path.join(app.getPath('userData'), 'settings.json');
 // do quadro: este arquivo, que o app regrava a cada mudanca.
 const WIDGET_ID = 'com.rafael.painelprojetos.widget';
 const WIDGET_FILE = path.join(app.getPath('userData'), 'widget.json');
+const WIDGET_LOG = path.join(app.getPath('userData'), 'widget-reload.log');
 const WIDGET_CONTAINER_DATA = path.join(os.homedir(), 'Library', 'Containers', WIDGET_ID, 'Data');
 
 const DEFAULT_SETTINGS = {
@@ -129,11 +129,23 @@ function writeWidgetSnapshot() {
   widgetReloadTimer = setTimeout(reloadWidget, 1500);
 }
 
+// Pede a recarga de dentro do proprio app, por um modulo nativo. O macOS recusa o pedido
+// quando ele vem de um programa separado. O resultado fica em widget-reload.log.
+let widgetNative = null;
+
 function reloadWidget() {
   if (process.platform !== 'darwin' || !app.isPackaged) return;
-  const helper = path.join(path.dirname(process.execPath), 'painel-widget-reload');
-  if (!fs.existsSync(helper)) return;
-  execFile(helper, { timeout: 10000 }, () => {});
+  try {
+    if (fs.existsSync(WIDGET_LOG) && fs.statSync(WIDGET_LOG).size > 200 * 1024) fs.unlinkSync(WIDGET_LOG);
+    if (!widgetNative) widgetNative = require(path.join(process.resourcesPath, '..', 'Frameworks', 'painel-widget.node'));
+    widgetNative.reload(WIDGET_LOG);
+  } catch (e) {
+    try {
+      fs.appendFileSync(WIDGET_LOG, new Date().toISOString() + ' falha no modulo nativo: ' + e.message + '\n', 'utf8');
+    } catch (e2) {
+      /* sem log: o widget ainda se atualiza sozinho */
+    }
+  }
 }
 
 function persistBoard() {

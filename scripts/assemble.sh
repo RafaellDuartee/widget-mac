@@ -11,7 +11,7 @@ for PAIR in "mac-arm64:arm64" "mac:x64"; do
   mkdir -p "$APP/Contents/PlugIns"
   rm -rf "$APP/Contents/PlugIns/PainelWidget.appex"
   cp -R build-widget/PainelWidget.appex "$APP/Contents/PlugIns/"
-  cp build-widget/painel-widget-reload "$APP/Contents/MacOS/painel-widget-reload"
+  cp build-widget/painel-widget.node "$APP/Contents/Frameworks/painel-widget.node"
   # 1) assina tudo, 2) reassina o widget com a sandbox, 3) refaz o selo do app
   codesign --force --deep --sign - "$APP"
   codesign --force --sign - --entitlements widget/PainelWidget.entitlements "$APP/Contents/PlugIns/PainelWidget.appex"

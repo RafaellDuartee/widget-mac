@@ -347,7 +347,7 @@ O app traz junto um widget de verdade do macOS (WidgetKit), que aparece em "Edit
 - O app grava um retrato do quadro em `~/Library/Application Support/Painel de Projetos/widget.json` a cada mudança e pede ao macOS para redesenhar o widget. O widget lê esse arquivo por uma exceção de leitura nas permissões da sandbox.
 - O retrato traz a data, a cor de destaque, as categorias com cores e os projetos com os cards em aberto. Concluídos ficam de fora.
 - Sem o retrato (app nunca aberto), o widget mostra "Abra o Painel de Projetos uma vez para mostrar seus projetos aqui."
-- O macOS limita quantas vezes um widget é redesenhado. Além do pedido do app, o widget se atualiza sozinho a cada 15 minutos.
+- O macOS limita quantas vezes um widget é redesenhado. Além do pedido do app, o widget se atualiza sozinho a cada 5 minutos.
 - O clique abre o endereço `painelprojetos://abrir`, que traz a janela do app para a frente.
 
 ### 12.2 Visual
