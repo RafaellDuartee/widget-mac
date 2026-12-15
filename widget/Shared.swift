@@ -188,8 +188,11 @@ struct FittedText {
     static let lineHeight: CGFloat = 1.3
     static let minSize: CGFloat = 8.5
 
-    var spacing: CGFloat { size * (Self.lineHeight - Self.naturalLine) }
-    var height: CGFloat { ceil(CGFloat(lineCount) * size * Self.naturalLine + CGFloat(lineCount - 1) * spacing) }
+    // O sistema arredonda para cima a subida (0,885) e a descida (0,242) de cada linha.
+    // Sem esse arredondamento a altura fica curta e a ultima linha some.
+    private var line: CGFloat { ceil(size * 0.885) + ceil(size * 0.242) }
+    var spacing: CGFloat { max(0, size * Self.lineHeight - line) }
+    var height: CGFloat { ceil(CGFloat(lineCount) * line + CGFloat(lineCount - 1) * spacing) }
 
     init(_ raw: String, width: CGFloat, size base: CGFloat, maxLines: Int) {
         let words = raw.split(whereSeparator: { $0.isWhitespace }).map(String.init)
@@ -291,6 +294,7 @@ struct TagView: View {
             .foregroundColor(pal.tagText)
             .lineLimit(1)
             .truncationMode(.tail)
+            .minimumScaleFactor(0.9)
             .padding(.horizontal, 5)
             .frame(height: Self.height)
             .background(color)
@@ -318,6 +322,7 @@ struct CardView: View {
                 .lineSpacing(fitted.spacing)
                 .foregroundColor(pal.text)
                 .lineLimit(fitted.lineCount)
+                .fixedSize()
                 .frame(height: fitted.height, alignment: .topLeading)
         }
         .padding(layout.cardPadding)
@@ -405,7 +410,8 @@ struct ColumnsBody: View {
                 }
             }
             if snap.projects.count > shown.count {
-                Text("+\(snap.projects.count - shown.count) projetos no app")
+                let hidden = snap.projects.count - shown.count
+                Text(hidden == 1 ? "+1 projeto no app" : "+\(hidden) projetos no app")
                     .font(Retro.font(Layout.moreSize))
                     .foregroundColor(pal.muted)
                     .lineLimit(1)
