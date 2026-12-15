@@ -282,7 +282,7 @@ Está em `docs/DESIGN-SYSTEM.md`, que também fica no projeto do Claude "Hardwar
 ## 11. Problemas conhecidos e próximos passos
 
 1. Recarga imediata do widget: resolvida na 1.4.1. O Rafael confirmou no Mac dele em 15/12/2026, com assinatura ad hoc.
-2. Modo vibrante: confirmar no Mac do Rafael se a etiqueta translúcida da 1.4.2 fica legível sobre papéis de parede claros.
+2. Etiqueta no modo vibrante: resolvida na 1.4.2. O Rafael confirmou no Mac dele em 15/12/2026.
 3. Assinatura: sem Team ID, cada versão nova exige tirar a quarentena com o comando da seção 7.3. Com a conta de desenvolvedor da Apple (US$ 99 por ano):
    - o CI assina com Developer ID e autentica (notariza) o app;
    - o aviso do Gatekeeper some e a quarentena deixa de ser problema;
