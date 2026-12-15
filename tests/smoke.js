@@ -1,0 +1,45 @@
+'use strict';
+const { app, BrowserWindow } = require('electron');
+const path = require('path'); const fs = require('fs'); const os = require('os');
+const out = process.argv[process.argv.length - 1];
+const appDir = process.argv[process.argv.length - 2];
+fs.mkdirSync(out, { recursive: true });
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'smoke-'));
+app.setPath('documents', path.join(tmp, 'docs')); app.setPath('userData', path.join(tmp, 'ud'));
+const store0 = require(path.join(appDir, 'lib/store'));
+const today = store0.dateKey();
+const dataDir = path.join(tmp, 'docs', 'Status dos Projetos'); fs.mkdirSync(dataDir, { recursive: true });
+fs.writeFileSync(path.join(dataDir, today + '.txt'), 'Dia: ' + today + '\n\n[PhData]\n- Dashboard WEBZ Membership v2. | em andamento\n\n[Axonify]\n- TICKET DATA-2790 | aguardando\n- Learning about Checkpoints! | aguardando\n- Feito | concluído\n\n[Qubika]\n\n[Sparklight]\n- Portal Kentik Dashboard | estagiário\n\nTexto original:\n', 'utf8');
+require(path.join(appDir, 'main.js'));
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const res = []; const check = (n, c) => { res.push((c ? 'ok   - ' : 'FAIL - ') + n); if (!c) process.exitCode = 1; };
+app.whenReady().then(async () => {
+  await wait(2500);
+  const w = BrowserWindow.getAllWindows()[0]; const run = (c) => w.webContents.executeJavaScript(c);
+  const shot = async (n) => { await wait(300); fs.writeFileSync(path.join(out, n + '.png'), (await w.webContents.capturePage()).toPNG()); };
+  try {
+    const order = await run('[...document.querySelector(".titlebar").children].map(e=>e.className)');
+    check('botoes a esquerda e titulo a direita', order[0] === 'wbtns' && order[1] === 'tleft');
+    check('ordem fechar, minimizar, ampliar', (await run('[...document.querySelectorAll(".wbtn")].map(b=>b.dataset.act).join()')) === 'close,min,zoom');
+    await shot('01-barra');
+    await run('document.querySelector(".cardtext.editable").click()');
+    await wait(200);
+    check('clicar no texto abre o campo', await run('!!document.getElementById("editInput") && document.activeElement.id === "editInput"'));
+    await shot('02-editando');
+    await run('(()=>{const e=document.getElementById("editInput"); e.value="Dashboard WEBZ v3"; e.dispatchEvent(new Event("input",{bubbles:true})); e.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true}));})()');
+    await wait(500);
+    check('Enter grava o texto', (await run('document.querySelector(".cardtext").textContent')) === 'Dashboard WEBZ v3');
+    check('arquivo do dia atualizado', fs.readFileSync(path.join(dataDir, today + '.txt'), 'utf8').includes('- Dashboard WEBZ v3 | em andamento'));
+    await run('(()=>{document.querySelectorAll(".cardtext.editable")[1].click()})()'); await wait(200);
+    await run('(()=>{const e=document.getElementById("editInput"); e.value="lixo"; e.dispatchEvent(new Event("input",{bubbles:true})); e.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}));})()'); await wait(300);
+    check('Esc cancela', (await run('document.querySelectorAll(".cardtext")[1].textContent')) === 'TICKET DATA-2790');
+    await run('document.querySelectorAll(".cardtext.editable")[2].click()'); await wait(200);
+    await run('(()=>{const e=document.getElementById("editInput"); e.value="Learning about Checkpoints (ok)"; e.dispatchEvent(new Event("input",{bubbles:true})); e.blur();})()'); await wait(500);
+    check('clicar fora grava', (await run('document.querySelectorAll(".cardtext")[2].textContent')) === 'Learning about Checkpoints (ok)');
+    const snap = JSON.parse(fs.readFileSync(path.join(tmp, 'ud', 'widget.json'), 'utf8'));
+    check('retrato do widget gravado sem concluidos', snap.projects.length === 4 && snap.projects[1].cards.length === 2 && snap.projects[0].cards[0].text === 'Dashboard WEBZ v3');
+    fs.writeFileSync(path.join(out, 'widget.json'), JSON.stringify(snap, null, 1));
+    await run('document.querySelector("[data-act=datemenu]").click()'); await shot('03-menu-data');
+  } catch (e) { res.push('FAIL - ' + e.stack); process.exitCode = 1; }
+  console.log(res.join('\n')); app.exit(process.exitCode || 0);
+});
