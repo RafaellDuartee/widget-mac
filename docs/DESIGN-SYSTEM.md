@@ -361,7 +361,7 @@ O widget usa o estilo "etiquetas": a mesma fonte e as mesmas cores de categoria 
 | Card | `#FFFFFF` | branco a 12% |
 | Texto principal | `#1A1A1A` | branco |
 | Texto de apoio | `#5A5A5A` | branco a 72% |
-| Etiqueta | cor da categoria, texto `#FFFFFF` | branco, texto `#1A1A1A` |
+| Etiqueta | cor da categoria, texto `#FFFFFF` | branco a 30%, texto branco |
 
 - O conteúdo ocupa o bloco inteiro. Os cantos arredondados são do sistema.
 - Barra de título com 30 de altura (26 no pequeno), "PROJETOS" à esquerda e a data à direita. No pequeno, o total de tarefas em aberto no lugar da data.

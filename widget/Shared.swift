@@ -228,7 +228,8 @@ struct FittedText {
 
 // MARK: - Paleta
 // Cor cheia (em foco) ou vibrante: quando o widget da mesa esta fora de foco, o macOS tira as cores
-// e transforma claridade em opacidade. O texto escuro sobre a etiqueta branca vira recorte.
+// e transforma claridade em opacidade. Texto escuro sobre branco some (visto no Mac do Rafael, 1.4.1):
+// por isso a etiqueta tambem usa texto branco sobre um branco translucido.
 
 struct Palette {
     let vibrant: Bool
@@ -241,7 +242,11 @@ struct Palette {
     var card: Color { vibrant ? Color.white.opacity(0.12) : Retro.card }
     var titleFill: Color { vibrant ? Color.white.opacity(0.22) : accent }
     var titleText: Color { vibrant ? .white : accentText }
-    var tagText: Color { vibrant ? Retro.ink : .white }
+    var tagText: Color { .white }
+
+    func tagFill(_ hex: String?) -> Color {
+        vibrant ? Color.white.opacity(0.3) : category(hex)
+    }
 
     func category(_ hex: String?) -> Color {
         if vibrant { return .white }
@@ -316,7 +321,7 @@ struct CardView: View {
         let cat = snap.category(card.status)
         VStack(alignment: .leading, spacing: layout.tagGap) {
             TagView(name: cat?.name ?? card.status.replacingOccurrences(of: "raw:", with: ""),
-                    color: pal.category(cat?.color), pal: pal)
+                    color: pal.tagFill(cat?.color), pal: pal)
             Text(fitted.text)
                 .font(Retro.font(fitted.size))
                 .lineSpacing(fitted.spacing)

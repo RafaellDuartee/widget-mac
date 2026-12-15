@@ -1,7 +1,7 @@
 {
   "name": "painel-de-projetos",
   "productName": "Painel de Projetos",
-  "version": "1.4.1",
+  "version": "1.4.2",
   "description": "Widget de status dos projetos para a area de trabalho do Mac",
   "main": "main.js",
   "author": "Rafael",

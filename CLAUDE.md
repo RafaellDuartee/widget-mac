@@ -1,6 +1,6 @@
 # Painel de Projetos: guia completo do projeto
 
-Documento de passagem de conhecimento. Reúne tudo o que foi construído, decidido e descoberto até a versão 1.4.1 (15/12/2026). Leia inteiro antes de mudar qualquer coisa: várias decisões parecem estranhas sem o histórico da seção 12.
+Documento de passagem de conhecimento. Reúne tudo o que foi construído, decidido e descoberto até a versão 1.4.2 (15/12/2026). Leia inteiro antes de mudar qualquer coisa: várias decisões parecem estranhas sem o histórico da seção 12.
 
 ## 1. O que é
 
@@ -58,7 +58,7 @@ tests/smoke.js                teste de fumaça do app Electron (seção 9)
 
 ## 4. App Electron
 
-Versões: Electron 45.0.0, electron-builder 26.15.3, Node 22 no CI. Identificador do app: `com.rafael.painelprojetos`. Versão atual no `app/package.json`: 1.4.1.
+Versões: Electron 45.0.0, electron-builder 26.15.3, Node 22 no CI. Identificador do app: `com.rafael.painelprojetos`. Versão atual no `app/package.json`: 1.4.2.
 
 ### 4.1 Janela
 - Sem moldura (`frame: false`), transparente, sem sombra nativa.
@@ -191,7 +191,7 @@ IA pelo OpenRouter (`lib/openrouter.js` e `buildMessages` em `lib/store.js`):
 - O fundo vem do `containerBackground`, com `Palette.background`: `#E9E9E9` em foco e branco com 16% no modo vibrante.
 - Modo vibrante: quando o widget fica fora de foco na mesa, o macOS tira as cores e transforma claridade em opacidade. Se o fundo for claro com texto preto, o texto some. Por isso a `Palette` tem duas versões:
   - cor cheia (`renderingMode == .fullColor`);
-  - vibrante: texto branco sobre preenchimentos brancos de baixa opacidade. A etiqueta é branca com texto `#1A1A1A`, que vira recorte.
+  - vibrante: texto branco sobre preenchimentos brancos de baixa opacidade. A etiqueta é branca a 30% com texto branco. Não use texto escuro sobre branco: na 1.4.1 o macOS pintou tudo de branco e o nome sumiu.
 - Fonte Share Tech Mono embutida, registrada em tempo de execução com `CTFontManagerRegisterFontsForURL` (`Retro.registered`).
 - Alternativa do sistema: em Ajustes do Sistema > Mesa e Dock > Widgets > Estilo do widget, a opção "Cor total" desliga o modo vibrante.
 
@@ -208,7 +208,7 @@ Instalação no Mac do Rafael (bloco que ele cola no Terminal; troque o nome do 
 ```
 osascript -e 'quit app "Painel de Projetos"'
 rm -rf "/Applications/#Custom-Apps/Painel de Projetos.app"
-ditto -x -k ~/Downloads/Painel-de-Projetos-1.4.1-arm64.zip "/Applications/#Custom-Apps/"
+ditto -x -k ~/Downloads/Painel-de-Projetos-1.4.2-arm64.zip "/Applications/#Custom-Apps/"
 xattr -dr com.apple.quarantine "/Applications/#Custom-Apps/Painel de Projetos.app"
 open "/Applications/#Custom-Apps/Painel de Projetos.app"
 killall chronod NotificationCenter
@@ -281,8 +281,8 @@ Está em `docs/DESIGN-SYSTEM.md`, que também fica no projeto do Claude "Hardwar
 
 ## 11. Problemas conhecidos e próximos passos
 
-1. Recarga imediata do widget: a 1.4.1 pede a recarga de dentro do app. Confirmar no Mac do Rafael, pelo `widget-reload.log` e pelo log do `chronod`, se o macOS aceita o pedido com assinatura ad hoc. Se recusar, a saída limpa é a conta de desenvolvedor.
-2. Modo vibrante do estilo etiquetas: confirmar no macOS 26 se o nome na etiqueta branca fica legível.
+1. Recarga imediata do widget: resolvida na 1.4.1. O Rafael confirmou no Mac dele em 15/12/2026, com assinatura ad hoc.
+2. Modo vibrante: confirmar no Mac do Rafael se a etiqueta translúcida da 1.4.2 fica legível sobre papéis de parede claros.
 3. Assinatura: sem Team ID, cada versão nova exige tirar a quarentena com o comando da seção 7.3. Com a conta de desenvolvedor da Apple (US$ 99 por ano):
    - o CI assina com Developer ID e autentica (notariza) o app;
    - o aviso do Gatekeeper some e a quarentena deixa de ser problema;
