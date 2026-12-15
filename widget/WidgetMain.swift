@@ -41,8 +41,9 @@ struct PainelEntryView: View {
     }
 
     var body: some View {
-        PainelView(snap: entry.snap, size: size, vibrant: renderingMode != .fullColor)
-            .containerBackground(for: .widget) { Color.clear }
+        let vibrant = renderingMode != .fullColor
+        PainelView(snap: entry.snap, size: size, vibrant: vibrant)
+            .containerBackground(for: .widget) { Palette.of(entry.snap, vibrant: vibrant).background }
             .widgetURL(URL(string: "painelprojetos://abrir"))
     }
 }

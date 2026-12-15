@@ -3,11 +3,17 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      maquina:
+        description: Tipo de maquina Mac do GitHub
+        default: macos-latest
+        type: choice
+        options: [macos-latest, macos-26-intel]
 permissions:
   contents: write
 jobs:
   mac:
-    runs-on: macos-latest
+    runs-on: ${{ inputs.maquina || 'macos-latest' }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4

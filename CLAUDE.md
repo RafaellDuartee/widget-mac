@@ -1,6 +1,6 @@
 # Painel de Projetos: guia completo do projeto
 
-Documento de passagem de conhecimento. Reúne tudo o que foi construído, decidido e descoberto até a versão 1.3.3 (15/12/2026). Leia inteiro antes de mudar qualquer coisa: várias decisões parecem estranhas sem o histórico da seção 12.
+Documento de passagem de conhecimento. Reúne tudo o que foi construído, decidido e descoberto até a versão 1.4.1 (15/12/2026). Leia inteiro antes de mudar qualquer coisa: várias decisões parecem estranhas sem o histórico da seção 12.
 
 ## 1. O que é
 
@@ -58,7 +58,7 @@ tests/smoke.js                teste de fumaça do app Electron (seção 9)
 
 ## 4. App Electron
 
-Versões: Electron 45.0.0, electron-builder 26.15.3, Node 22 no CI. Identificador do app: `com.rafael.painelprojetos`. Versão atual no `app/package.json`: 1.3.3.
+Versões: Electron 45.0.0, electron-builder 26.15.3, Node 22 no CI. Identificador do app: `com.rafael.painelprojetos`. Versão atual no `app/package.json`: 1.4.1.
 
 ### 4.1 Janela
 - Sem moldura (`frame: false`), transparente, sem sombra nativa.
@@ -176,19 +176,22 @@ IA pelo OpenRouter (`lib/openrouter.js` e `buildMessages` em `lib/store.js`):
 - Se a pasta `~/Library/Containers/com.rafael.painelprojetos.widget/Data` já existir, o app grava uma cópia lá também. O app nunca cria essa pasta: criar o container de outro app pode quebrar a sandbox dele.
 - O widget lê pela exceção de sandbox `com.apple.security.temporary-exception.files.home-relative-path.read-only` = `/Library/Application Support/Painel de Projetos/`. O caminho real da pasta pessoal vem de `getpwuid`, porque dentro da sandbox `NSHomeDirectory()` aponta para o container. Das duas cópias, vale a de `updatedAt` mais novo.
 - Depois de gravar, com um atraso de 1,5 segundo, o app chama `WidgetCenter.shared.reloadAllTimelines()` de dentro do próprio processo, pelo módulo nativo `Contents/Frameworks/painel-widget.node`. O resultado fica em `~/Library/Application Support/Painel de Projetos/widget-reload.log`. A timeline também se renova sozinha a cada 5 minutos.
-- Até a 1.3.2, o pedido vinha de um programa solto (`painel-widget-reload`) e o macOS recusava todos, com `ChronoCoreErrorDomain Code=10`. O widget só mudava na renovação automática, a cada 16 minutos. Assinar o programa com o identificador do app não resolveu. Ver seção 11.
+- Até a 1.4.0, o pedido vinha de um programa solto (`painel-widget-reload`) e o macOS recusava todos, com `ChronoCoreErrorDomain Code=10`. O widget só mudava na renovação automática, a cada 16 minutos. Assinar o programa com o identificador do app não resolveu. Ver seção 11.
 - Clique: `widgetURL("painelprojetos://abrir")`. O protocolo está registrado no electron-builder (`protocols`) e em `app.setAsDefaultProtocolClient`. O evento `open-url` chama `showWindow()`.
 
 ### 7.2 Visual
-- Tamanhos: `systemSmall`, `systemMedium`, `systemLarge`, `systemExtraLarge`, com `.contentMarginsDisabled()`.
-  - Pequeno: até 5 projetos, um por linha, com quadradinhos coloridos (um por tarefa).
-  - Médio: até 4 colunas, 2 cards cada.
-  - Grande: até 4 colunas, 5 cards, nome da categoria.
-  - Extragrande: até 6 colunas, 5 cards, nome da categoria.
-- O fundo do widget é transparente: `containerBackground(for: .widget) { Color.clear }`. Dentro vai uma janela quadrada do Retro OS, com borda de 2 pt, sombra dura de 4 pt e margem de 9 pt, para os cantos arredondados do sistema não cortarem a janela. O Rafael não gosta dos cantos arredondados e o macOS não permite tirá-los; esta foi a saída.
+- Estilo "etiquetas" (desde a 1.4.0), sem nenhum contorno. O conteúdo ocupa o bloco inteiro do widget (`.contentMarginsDisabled()`) e os elementos se separam só por cor de fundo e espaço.
+- Tamanhos: `systemSmall`, `systemMedium`, `systemLarge`, `systemExtraLarge`.
+  - Pequeno: até 5 projetos, duas linhas cada, com um quadradinho colorido por tarefa. Sem etiquetas.
+  - Médio: até 4 colunas, 2 cards cada, texto em 1 linha.
+  - Grande: até 4 colunas, 5 cards, texto em até 4 linhas.
+  - Extragrande: até 6 colunas, 5 cards, texto em até 3 linhas.
+- Barra de título em bloco na cor de destaque, sem linha embaixo. No card branco, a categoria é uma etiqueta colorida em cima do texto.
+- Encaixe do texto (`FittedText`): como a fonte é monoespaçada, o widget calcula as quebras de linha e termina o texto entre palavras. Se a maior palavra não couber, a fonte do card diminui até 8,5. A coluna mostra só os cards que cabem inteiros na altura e o resto vira "+N mais".
+- O fundo vem do `containerBackground`, com `Palette.background`: `#E9E9E9` em foco e branco com 16% no modo vibrante.
 - Modo vibrante: quando o widget fica fora de foco na mesa, o macOS tira as cores e transforma claridade em opacidade. Se o fundo for claro com texto preto, o texto some. Por isso a `Palette` tem duas versões:
   - cor cheia (`renderingMode == .fullColor`);
-  - vibrante: contorno e texto brancos sobre preenchimentos brancos de baixa opacidade.
+  - vibrante: texto branco sobre preenchimentos brancos de baixa opacidade. A etiqueta é branca com texto `#1A1A1A`, que vira recorte.
 - Fonte Share Tech Mono embutida, registrada em tempo de execução com `CTFontManagerRegisterFontsForURL` (`Retro.registered`).
 - Alternativa do sistema: em Ajustes do Sistema > Mesa e Dock > Widgets > Estilo do widget, a opção "Cor total" desliga o modo vibrante.
 
@@ -205,7 +208,7 @@ Instalação no Mac do Rafael (bloco que ele cola no Terminal; troque o nome do 
 ```
 osascript -e 'quit app "Painel de Projetos"'
 rm -rf "/Applications/#Custom-Apps/Painel de Projetos.app"
-ditto -x -k ~/Downloads/Painel-de-Projetos-1.3.3-arm64.zip "/Applications/#Custom-Apps/"
+ditto -x -k ~/Downloads/Painel-de-Projetos-1.4.1-arm64.zip "/Applications/#Custom-Apps/"
 xattr -dr com.apple.quarantine "/Applications/#Custom-Apps/Painel de Projetos.app"
 open "/Applications/#Custom-Apps/Painel de Projetos.app"
 killall chronod NotificationCenter
@@ -232,7 +235,7 @@ Passos:
    - gera os zips com `ditto -c -k --keepParent`.
 5. `upload-artifact` e publicação no ramo `builds` (órfão, forçado), com os zips cortados em partes de 90 MB por causa do limite de 100 MB por arquivo do GitHub, mais as PNGs e um `BUILD.txt` com o commit.
 
-Antes de publicar, `scripts/check-reload.sh` abre o app montado e confere se o módulo nativo carrega. Só o `main` publica no ramo `builds`. Para testar outro ramo, rode `gh workflow run build.yml --ref <ramo>` e baixe o artifact.
+Antes de publicar, `scripts/check-reload.sh` abre o app montado e confere se o módulo nativo carrega. Só o `main` publica no ramo `builds`. Para testar outro ramo, rode `gh workflow run build.yml --ref <ramo>` e baixe o artifact. Se a fila das máquinas com chip Apple estiver longa, acrescente `-f maquina=macos-26-intel`.
 
 Para pegar o resultado:
 - `git clone --depth 1 -b builds`.
@@ -278,13 +281,13 @@ Está em `docs/DESIGN-SYSTEM.md`, que também fica no projeto do Claude "Hardwar
 
 ## 11. Problemas conhecidos e próximos passos
 
-1. Recarga imediata do widget: a 1.3.3 pede a recarga de dentro do app. Confirmar no Mac do Rafael, pelo `widget-reload.log` e pelo log do `chronod`, se o macOS aceita o pedido com assinatura ad hoc. Se recusar, a saída limpa é a conta de desenvolvedor.
-2. Fundo transparente do widget: confirmar no macOS 26 se o sistema respeita o `Color.clear` ou coloca uma placa por trás.
+1. Recarga imediata do widget: a 1.4.1 pede a recarga de dentro do app. Confirmar no Mac do Rafael, pelo `widget-reload.log` e pelo log do `chronod`, se o macOS aceita o pedido com assinatura ad hoc. Se recusar, a saída limpa é a conta de desenvolvedor.
+2. Modo vibrante do estilo etiquetas: confirmar no macOS 26 se o nome na etiqueta branca fica legível.
 3. Assinatura: sem Team ID, cada versão nova exige tirar a quarentena com o comando da seção 7.3. Com a conta de desenvolvedor da Apple (US$ 99 por ano):
    - o CI assina com Developer ID e autentica (notariza) o app;
    - o aviso do Gatekeeper some e a quarentena deixa de ser problema;
    - dá para usar App Group (`group.<TEAMID>.painelprojetos`) para compartilhar dados e recarregar o widget de forma oficial.
-4. O modo vibrante perde a cor das categorias nos tamanhos pequeno e médio, porque nesses o nome da categoria não aparece. Avaliar mostrar uma letra ou abreviação.
+4. O modo vibrante perde a cor das categorias no tamanho pequeno, porque nele o nome da categoria não aparece. Avaliar mostrar uma letra ou abreviação.
 5. Recriar os testes de lógica do `store.js` (seção 9).
 
 ## 12. Histórico de decisões (para não repetir erros)
@@ -302,7 +305,8 @@ Está em `docs/DESIGN-SYSTEM.md`, que também fica no projeto do Claude "Hardwar
   - a primeira versão foi compilada com `swiftc` direto. O macOS abria a extensão e ela saía sozinha em 7 ms, sem entregar os tamanhos para a galeria;
   - compilada com `xcodebuild` (XcodeGen), passou a funcionar. Não volte para o `swiftc` na extensão;
   - antes disso, o motivo de o widget não aparecer era a quarentena.
-- Os cantos arredondados do widget não podem ser removidos (imposição do macOS). A saída foi o fundo transparente com uma janela quadrada dentro.
+- Os cantos arredondados do widget não podem ser removidos (imposição do macOS). Até a 1.3.2, a saída foi o fundo transparente com uma janela quadrada dentro.
+- Na 1.4.0, a janela quadrada com bordas do widget foi trocada pelo estilo etiquetas, a pedido do Rafael: ele não gostava dos contornos. O app continua no Retro OS com bordas.
 
 ## 13. Comandos úteis de diagnóstico no Mac
 
